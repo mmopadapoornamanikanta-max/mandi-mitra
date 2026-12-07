@@ -10,6 +10,7 @@ interface FormErrors {
   quantity?: string;
   price?: string;
   village?: string;
+  phone?: string;
 }
 
 export default function PostCropPage() {
@@ -18,6 +19,7 @@ export default function PostCropPage() {
   const [unit, setUnit] = useState<"quintal" | "kg">("quintal");
   const [price, setPrice] = useState("");
   const [village, setVillage] = useState("");
+  const [phone, setPhone] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [success, setSuccess] = useState(false);
 
@@ -41,6 +43,9 @@ export default function PostCropPage() {
     if (!village.trim()) {
       nextErrors.village = "Please enter your village.";
     }
+    if (!/^\d{10}$/.test(phone.trim())) {
+      nextErrors.phone = "Please enter a valid 10-digit phone number.";
+    }
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -54,8 +59,9 @@ export default function PostCropPage() {
       unit,
       price: parsedPrice,
       village: village.trim(),
-      farmer: "You",
-      postedAt: "Just now",
+      farmer: "Farmer",
+      phone: phone.trim(),
+      postedAt: new Date().toISOString(),
     });
 
     setCrop("");
@@ -63,6 +69,7 @@ export default function PostCropPage() {
     setUnit("quintal");
     setPrice("");
     setVillage("");
+    setPhone("");
     setErrors({});
     setSuccess(true);
   }
@@ -241,6 +248,39 @@ export default function PostCropPage() {
             {errors.village && (
               <p className="mt-1 text-xs font-medium text-danger">
                 {errors.village}
+              </p>
+            )}
+          </div>
+
+          {/* Phone number */}
+          <div>
+            <label
+              htmlFor="phone"
+              className="mb-1.5 block text-sm font-bold text-moss"
+            >
+              Your phone number
+            </label>
+            <div className="flex items-center gap-2 rounded-xl border-[1.5px] border-moss bg-cream px-3.5 py-2.5">
+              <span className="border-r border-border pr-2 text-sm font-bold text-bistre">
+                +91
+              </span>
+              <input
+                id="phone"
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  setSuccess(false);
+                }}
+                placeholder="Enter 10-digit number"
+                className="w-full bg-transparent text-sm text-bistre placeholder:text-bistre/60 focus:outline-none"
+              />
+            </div>
+            {errors.phone && (
+              <p className="mt-1 text-xs font-medium text-danger">
+                {errors.phone}
               </p>
             )}
           </div>
