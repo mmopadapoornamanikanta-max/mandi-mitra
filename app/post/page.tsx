@@ -22,10 +22,13 @@ export default function PostCropPage() {
   const [phone, setPhone] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [success, setSuccess] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSuccess(false);
+    setSubmitError(null);
 
     const nextErrors: FormErrors = {};
     const parsedQty = Number(quantity);
@@ -52,26 +55,35 @@ export default function PostCropPage() {
       return;
     }
 
-    addListing({
-      id: String(Date.now()),
-      crop,
-      quantity: parsedQty,
-      unit,
-      price: parsedPrice,
-      village: village.trim(),
-      farmer: "Farmer",
-      phone: phone.trim(),
-      postedAt: new Date().toISOString(),
-    });
+    setIsSubmitting(true);
+    try {
+      await addListing({
+        crop,
+        quantity: parsedQty,
+        unit,
+        price: parsedPrice,
+        village: village.trim(),
+        farmer: "Farmer",
+        phone: phone.trim(),
+      });
 
-    setCrop("");
-    setQuantity("");
-    setUnit("quintal");
-    setPrice("");
-    setVillage("");
-    setPhone("");
-    setErrors({});
-    setSuccess(true);
+      setCrop("");
+      setQuantity("");
+      setUnit("quintal");
+      setPrice("");
+      setVillage("");
+      setPhone("");
+      setErrors({});
+      setSuccess(true);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error
+          ? err.message
+          : "Could not post crop. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -303,6 +315,15 @@ export default function PostCropPage() {
           </span>
         </div>
 
+        {submitError && (
+          <p
+            role="alert"
+            className="mt-3 rounded-xl border border-danger bg-cream px-4 py-2.5 text-center text-sm font-semibold text-danger"
+          >
+            {submitError}
+          </p>
+        )}
+
         {success && (
           <p
             role="status"
@@ -314,9 +335,10 @@ export default function PostCropPage() {
 
         <button
           type="submit"
-          className="mt-4 w-full rounded-full bg-moss py-3.5 text-center text-sm font-bold text-white transition-opacity hover:opacity-95"
+          disabled={isSubmitting}
+          className="mt-4 w-full rounded-full bg-moss py-3.5 text-center text-sm font-bold text-white transition-opacity hover:opacity-95 disabled:opacity-60"
         >
-          Post Crop
+          {isSubmitting ? "Posting..." : "Post Crop"}
         </button>
       </form>
     </div>

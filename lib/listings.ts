@@ -1,3 +1,5 @@
+import { supabase } from "@/lib/supabase";
+
 export interface Listing {
   id: string;
   crop: string;
@@ -10,115 +12,63 @@ export interface Listing {
   postedAt: string;
 }
 
-const STORAGE_KEY = "mandi_mitra_listings";
+export type NewListing = Omit<Listing, "id" | "postedAt">;
 
-const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
-
-function createSeedListings(): Listing[] {
-  const twoHoursAgo = new Date(Date.now() - TWO_HOURS_MS).toISOString();
-  return [
-    {
-      id: "1",
-      crop: "Tomato",
-      quantity: 50,
-      unit: "quintal",
-      price: 2300,
-      village: "Kothavalasa",
-      farmer: "Ramu",
-      phone: "9876500001",
-      postedAt: twoHoursAgo,
-    },
-    {
-      id: "2",
-      crop: "Chilli",
-      quantity: 20,
-      unit: "quintal",
-      price: 17800,
-      village: "Vizianagaram",
-      farmer: "Lakshmi",
-      phone: "9876500002",
-      postedAt: twoHoursAgo,
-    },
-    {
-      id: "3",
-      crop: "Paddy",
-      quantity: 100,
-      unit: "quintal",
-      price: 2250,
-      village: "Srikakulam",
-      farmer: "Appala Naidu",
-      phone: "9876500003",
-      postedAt: twoHoursAgo,
-    },
-  ];
-}
-
-function normalizeListing(item: Partial<Listing>, index: number): Listing {
-  return {
-    id: typeof item.id === "string" ? item.id : String(index + 1),
-    crop: typeof item.crop === "string" ? item.crop : "Tomato",
-    quantity: typeof item.quantity === "number" ? item.quantity : 0,
-    unit: item.unit === "kg" ? "kg" : "quintal",
-    price: typeof item.price === "number" ? item.price : 0,
-    village: typeof item.village === "string" ? item.village : "",
-    farmer: typeof item.farmer === "string" ? item.farmer : "Farmer",
-    phone: typeof item.phone === "string" && item.phone.trim() ? item.phone : "9876500000",
-    postedAt:
-      typeof item.postedAt === "string"
-        ? item.postedAt
-        : new Date().toISOString(),
-  };
-}
-
-const SEED_LISTINGS = createSeedListings();
-let cachedRaw: string | null = null;
-let cachedListings: Listing[] = SEED_LISTINGS;
-
-/**
- * Reads crop listings from localStorage, seeding initial listings on first run.
- */
-export function getListings(): Listing[] {
-  if (typeof window === "undefined") {
-    return SEED_LISTINGS;
-  }
-
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_LISTINGS));
-      cachedRaw = null;
-      cachedListings = SEED_LISTINGS;
-      return SEED_LISTINGS;
-    }
-    if (raw === cachedRaw) {
-      return cachedListings;
-    }
-    const parsed = JSON.parse(raw) as Partial<Listing>[];
-    if (!Array.isArray(parsed)) {
-      return SEED_LISTINGS;
-    }
-    cachedRaw = raw;
-    cachedListings = parsed.map((item, idx) => normalizeListing(item, idx));
-    return cachedListings;
-  } catch {
-    return SEED_LISTINGS;
-  }
+interface ListingRow {
+  id: string;
+  crop: string;
+  quantity: number;
+  unit: string;
+  price: number;
+  village: string;
+  phone: string;
+  farmer: string;
+  created_at: string;
 }
 
 /**
- * Prepends a new crop listing and saves the updated list to localStorage.
+ * Fetches all crop listings from Supabase ordered newest first.
  */
-export function addListing(listing: Listing): Listing[] {
-  const current = getListings();
-  const updated = [listing, ...current];
+export async function getListings(): Promise<Listing[]> {
+  const { data, error } = await supabase
+    .from("listings")
+    .select(
+      "id, crop, quantity, unit, price, village, phone, farmer, created_at"
+    )
+    .order("created_at", { ascending: false });
 
-  if (typeof window !== "undefined") {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      // Ignore storage write errors (e.g. private browsing quota)
-    }
+  if (error) {
+    throw new Error(error.message);
   }
 
-  return updated;
+  return ((data as ListingRow[] | null) ?? []).map((row) => ({
+    id: row.id,
+    crop: row.crop,
+    quantity: Number(row.quantity),
+    unit: row.unit === "kg" ? "kg" : "quintal",
+    price: Number(row.price),
+    village: row.village,
+    phone: row.phone,
+    farmer: row.farmer,
+    postedAt: row.created_at,
+  }));
+}
+
+/**
+ * Inserts a new crop listing row into Supabase.
+ */
+export async function addListing(listing: NewListing): Promise<void> {
+  const { error } = await supabase.from("listings").insert({
+    crop: listing.crop,
+    quantity: listing.quantity,
+    unit: listing.unit,
+    price: listing.price,
+    village: listing.village,
+    phone: listing.phone,
+    farmer: listing.farmer,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
 }

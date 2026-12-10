@@ -1,23 +1,44 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { ListingCard } from "@/components/ListingCard";
 import { getListings, type Listing } from "@/lib/listings";
 
-const EMPTY_LISTINGS: Listing[] = [];
-
-function subscribe(callback: () => void) {
-  window.addEventListener("storage", callback);
-  return () => window.removeEventListener("storage", callback);
-}
-
 export default function ListingsPage() {
-  const listings = useSyncExternalStore(
-    subscribe,
-    getListings,
-    () => EMPTY_LISTINGS
-  );
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadListings() {
+      try {
+        const data = await getListings();
+        if (!cancelled) {
+          setListings(data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Could not load listings. Please try again."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadListings();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const query = search.trim().toLowerCase();
   const filteredListings = listings.filter(
@@ -119,7 +140,18 @@ export default function ListingsPage() {
 
       {/* Listings */}
       <div className="mt-3 flex flex-col gap-3">
-        {filteredListings.length > 0 ? (
+        {isLoading ? (
+          <p className="rounded-2xl border border-border bg-cream px-4 py-6 text-center text-sm font-medium text-bistre/80">
+            Loading listings...
+          </p>
+        ) : error ? (
+          <p
+            role="alert"
+            className="rounded-2xl border border-danger bg-cream px-4 py-6 text-center text-sm font-semibold text-danger"
+          >
+            {error}
+          </p>
+        ) : filteredListings.length > 0 ? (
           filteredListings.map((listing) => (
             <ListingCard key={listing.id} listing={listing} />
           ))
