@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ListingCard } from "@/components/ListingCard";
 import { getListings, type Listing } from "@/lib/listings";
+import { supabase } from "@/lib/supabase";
 
 export default function ListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
@@ -35,8 +36,16 @@ export default function ListingsPage() {
     }
 
     loadListings();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      loadListings();
+    });
+
     return () => {
       cancelled = true;
+      subscription.unsubscribe();
     };
   }, []);
 

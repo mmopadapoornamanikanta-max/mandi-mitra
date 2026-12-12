@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
-import { addListing } from "@/lib/listings";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { addListing, uploadCropPhoto } from "@/lib/listings";
 import { supabase } from "@/lib/supabase";
 
 const CROPS = ["Tomato", "Chilli", "Paddy", "Cotton", "Onion"] as const;
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
 interface FormErrors {
   crop?: string;
@@ -24,6 +25,10 @@ export default function PostCropPage() {
   const [price, setPrice] = useState("");
   const [village, setVillage] = useState("");
   const [phone, setPhone] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<FormErrors>({});
   const [success, setSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,6 +59,51 @@ export default function PostCropPage() {
       subscription.unsubscribe();
     };
   }, [router]);
+
+  useEffect(() => {
+    return () => {
+      if (photoPreview) {
+        URL.revokeObjectURL(photoPreview);
+      }
+    };
+  }, [photoPreview]);
+
+  function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
+    setPhotoError(null);
+    setSuccess(false);
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setPhotoError("Please select an image file (JPG, PNG, etc.).");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_PHOTO_BYTES) {
+      setPhotoError("Photo must be 2 MB or smaller.");
+      e.target.value = "";
+      return;
+    }
+
+    if (photoPreview) {
+      URL.revokeObjectURL(photoPreview);
+    }
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  }
+
+  function handleRemovePhoto() {
+    if (photoPreview) {
+      URL.revokeObjectURL(photoPreview);
+    }
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    setPhotoError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
 
   if (isCheckingAuth) {
     return (
@@ -95,6 +145,20 @@ export default function PostCropPage() {
 
     setIsSubmitting(true);
     try {
+      let photoUrl: string | null = null;
+      if (photoFile) {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!session) {
+          router.replace("/login");
+          return;
+        }
+
+        photoUrl = await uploadCropPhoto(photoFile, session.user.id);
+      }
+
       await addListing({
         crop,
         quantity: parsedQty,
@@ -103,6 +167,7 @@ export default function PostCropPage() {
         village: village.trim(),
         farmer: "Farmer",
         phone: phone.trim(),
+        photoUrl,
       });
 
       setCrop("");
@@ -111,6 +176,7 @@ export default function PostCropPage() {
       setPrice("");
       setVillage("");
       setPhone("");
+      handleRemovePhoto();
       setErrors({});
       setSuccess(true);
     } catch (err) {
@@ -336,21 +402,64 @@ export default function PostCropPage() {
           </div>
         </div>
 
-        {/* Photo box (visual only) */}
-        <div className="mt-3.5 flex items-center gap-3 rounded-2xl border-2 border-dashed border-border bg-cream px-4 py-3.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-tile text-brown">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              className="h-4 w-4"
+        {/* Photo box */}
+        <div className="mt-3.5">
+          <input
+            ref={fileInputRef}
+            id="crop-photo"
+            type="file"
+            accept="image/*"
+            onChange={handlePhotoChange}
+            className="hidden"
+          />
+
+          {photoPreview ? (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-moss bg-cream px-4 py-3">
+              <div className="flex min-w-0 items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photoPreview}
+                  alt="Selected crop preview"
+                  className="h-12 w-12 shrink-0 rounded-lg border border-border object-cover"
+                />
+                <span className="truncate text-sm font-bold text-bistre">
+                  {photoFile?.name ?? "Crop photo"}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleRemovePhoto}
+                className="shrink-0 text-xs font-bold text-danger underline underline-offset-2"
+              >
+                Remove
+              </button>
+            </div>
+          ) : (
+            <label
+              htmlFor="crop-photo"
+              className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-border bg-cream px-4 py-3.5 transition-colors hover:bg-tile/40"
             >
-              <path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm8 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
-            </svg>
-          </span>
-          <span className="text-sm font-bold text-bistre">
-            Add crop photo (optional)
-          </span>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-tile text-brown">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  className="h-4 w-4"
+                >
+                  <path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm8 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
+                </svg>
+              </span>
+              <span className="text-sm font-bold text-bistre">
+                Add crop photo (optional)
+              </span>
+            </label>
+          )}
+
+          {photoError && (
+            <p className="mt-1 text-xs font-medium text-danger">
+              {photoError}
+            </p>
+          )}
         </div>
 
         {submitError && (
