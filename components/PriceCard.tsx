@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { PriceItem } from "@/data/prices";
+import type { PriceItem } from "@/lib/prices";
 
 interface PriceCardProps {
   item: PriceItem;

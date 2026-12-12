@@ -1,17 +1,52 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PriceCard } from "@/components/PriceCard";
-import { PRICES } from "@/data/prices";
-
-const MANDIS = Array.from(new Set(PRICES.map((item) => item.mandi)));
+import { getTodayPrices, type PriceItem } from "@/lib/prices";
 
 export default function PricesPage() {
+  const [prices, setPrices] = useState<PriceItem[]>([]);
+  const [latestDate, setLatestDate] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [selectedMandi, setSelectedMandi] = useState<string | null>(null);
   const [showMandiList, setShowMandiList] = useState(false);
 
-  const filteredPrices = PRICES.filter((item) => {
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadPrices() {
+      try {
+        const result = await getTodayPrices();
+        if (!cancelled) {
+          setPrices(result.prices);
+          setLatestDate(result.latestDate);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Could not load prices. Please try again."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadPrices();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const mandis = Array.from(new Set(prices.map((item) => item.mandi)));
+
+  const filteredPrices = prices.filter((item) => {
     const matchesSearch = item.crop
       .toLowerCase()
       .includes(search.trim().toLowerCase());
@@ -47,7 +82,7 @@ export default function PricesPage() {
         <span className="shrink-0 text-sm font-bold text-moss">Find</span>
       </div>
 
-      {/* Filter chips (visual only) */}
+      {/* Filter chips */}
       <div className="mt-3 flex items-center gap-2.5">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-moss bg-apple px-3.5 py-1.5 text-xs font-semibold text-bistre">
           <svg
@@ -115,9 +150,9 @@ export default function PricesPage() {
       </div>
 
       {/* Mandi selector list */}
-      {showMandiList && (
+      {showMandiList && mandis.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-2">
-          {MANDIS.map((mandi) => {
+          {mandis.map((mandi) => {
             const isSelected = selectedMandi === mandi;
             return (
               <button
@@ -142,12 +177,25 @@ export default function PricesPage() {
       {/* Heading */}
       <div className="mt-4">
         <h1 className="text-xl font-bold text-moss">Today&apos;s Prices</h1>
-        <p className="text-xs font-semibold text-bistre/85">Updated 7:30 AM</p>
+        <p className="text-xs font-semibold text-bistre/85">
+          {latestDate ? `Updated ${latestDate}` : "Updated"}
+        </p>
       </div>
 
       {/* Price cards list */}
       <div className="mt-3 flex flex-col gap-3">
-        {filteredPrices.length > 0 ? (
+        {isLoading ? (
+          <p className="rounded-2xl border border-border bg-cream px-4 py-6 text-center text-sm font-medium text-bistre/80">
+            Loading prices...
+          </p>
+        ) : error ? (
+          <p
+            role="alert"
+            className="rounded-2xl border border-danger bg-cream px-4 py-6 text-center text-sm font-semibold text-danger"
+          >
+            {error}
+          </p>
+        ) : filteredPrices.length > 0 ? (
           filteredPrices.map((item) => <PriceCard key={item.id} item={item} />)
         ) : (
           <p className="rounded-2xl border border-border bg-cream px-4 py-6 text-center text-sm text-bistre/80">
