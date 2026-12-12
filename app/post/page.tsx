@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
 import { addListing } from "@/lib/listings";
+import { supabase } from "@/lib/supabase";
 
 const CROPS = ["Tomato", "Chilli", "Paddy", "Cotton", "Onion"] as const;
 
@@ -14,6 +16,8 @@ interface FormErrors {
 }
 
 export default function PostCropPage() {
+  const router = useRouter();
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [crop, setCrop] = useState("");
   const [quantity, setQuantity] = useState("");
   const [unit, setUnit] = useState<"quintal" | "kg">("quintal");
@@ -24,6 +28,40 @@ export default function PostCropPage() {
   const [success, setSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      if (!data.session) {
+        router.replace("/login");
+      } else {
+        setIsCheckingAuth(false);
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (mounted && !session) {
+        router.replace("/login");
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, [router]);
+
+  if (isCheckingAuth) {
+    return (
+      <p className="rounded-2xl border border-border bg-cream px-4 py-6 text-center text-sm font-medium text-bistre/80">
+        Checking login...
+      </p>
+    );
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
