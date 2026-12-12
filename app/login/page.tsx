@@ -192,94 +192,96 @@ export default function LoginPage() {
         </form>
 
         {/* Role selection cards */}
-        <div className="mt-5">
-          <p className="mb-2.5 text-sm font-bold text-bistre">I am a:</p>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setRole("farmer")}
-              className={`relative flex flex-col items-center justify-center rounded-2xl p-4 transition-colors ${
-                role === "farmer"
-                  ? "border-2 border-moss bg-apple text-bistre"
-                  : "border border-border bg-cream text-bistre"
-              }`}
-            >
-              {role === "farmer" && (
-                <span className="absolute top-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-white text-moss">
+        {isSignUp && (
+          <div className="mt-5">
+            <p className="mb-2.5 text-sm font-bold text-bistre">I am a:</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setRole("farmer")}
+                className={`relative flex flex-col items-center justify-center rounded-2xl p-4 transition-colors ${
+                  role === "farmer"
+                    ? "border-2 border-moss bg-apple text-bistre"
+                    : "border border-border bg-cream text-bistre"
+                }`}
+              >
+                {role === "farmer" && (
+                  <span className="absolute top-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-white text-moss">
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={3}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3.5 w-3.5"
+                    >
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                  </span>
+                )}
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-border/70 bg-tile text-brown">
                   <svg
                     aria-hidden="true"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth={3}
+                    strokeWidth={2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="h-3.5 w-3.5"
+                    className="h-6 w-6"
                   >
-                    <path d="M20 6 9 17l-5-5" />
+                    <path d="M12 20V8" />
+                    <path d="M12 12c-3 0-5-2-5-5 3 0 5 2 5 5z" />
+                    <path d="M12 12c3 0 5-2 5-5-3 0-5 2-5 5z" />
+                    <path d="M12 17c-3.5 0-6-1.8-6-4.5 3.5 0 6 1.8 6 4.5z" />
+                    <path d="M12 17c3.5 0 6-1.8 6-4.5-3.5 0-6 1.8-6 4.5z" />
                   </svg>
                 </span>
-              )}
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-border/70 bg-tile text-brown">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="h-6 w-6"
-                >
-                  <path d="M12 20V8" />
-                  <path d="M12 12c-3 0-5-2-5-5 3 0 5 2 5 5z" />
-                  <path d="M12 12c3 0 5-2 5-5-3 0-5 2-5 5z" />
-                  <path d="M12 17c-3.5 0-6-1.8-6-4.5 3.5 0 6 1.8 6 4.5z" />
-                  <path d="M12 17c3.5 0 6-1.8 6-4.5-3.5 0-6 1.8-6 4.5z" />
-                </svg>
-              </span>
-              <span className="mt-2.5 text-sm font-bold">Farmer</span>
-            </button>
+                <span className="mt-2.5 text-sm font-bold">Farmer</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setRole("buyer")}
-              className={`relative flex flex-col items-center justify-center rounded-2xl p-4 transition-colors ${
-                role === "buyer"
-                  ? "border-2 border-moss bg-apple text-bistre"
-                  : "border border-border bg-cream text-bistre"
-              }`}
-            >
-              {role === "buyer" && (
-                <span className="absolute top-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-white text-moss">
+              <button
+                type="button"
+                onClick={() => setRole("buyer")}
+                className={`relative flex flex-col items-center justify-center rounded-2xl p-4 transition-colors ${
+                  role === "buyer"
+                    ? "border-2 border-moss bg-apple text-bistre"
+                    : "border border-border bg-cream text-bistre"
+                }`}
+              >
+                {role === "buyer" && (
+                  <span className="absolute top-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-white text-moss">
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={3}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3.5 w-3.5"
+                    >
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                  </span>
+                )}
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-border/70 bg-tile text-brown">
                   <svg
                     aria-hidden="true"
                     viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={3}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-3.5 w-3.5"
+                    fill="currentColor"
+                    className="h-6 w-6"
                   >
-                    <path d="M20 6 9 17l-5-5" />
+                    <path d="M17.21 9l-4.38-6.56a1 1 0 0 0-1.66 0L6.79 9H2a1 1 0 0 0-.96 1.27l2.54 9.27A2 2 0 0 0 5.5 21h13a2 2 0 0 0 1.92-1.46l2.54-9.27A1 1 0 0 0 22 9h-4.79zM9 9l3-4.4L15 9H9zm3 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" />
                   </svg>
                 </span>
-              )}
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-border/70 bg-tile text-brown">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  className="h-6 w-6"
-                >
-                  <path d="M17.21 9l-4.38-6.56a1 1 0 0 0-1.66 0L6.79 9H2a1 1 0 0 0-.96 1.27l2.54 9.27A2 2 0 0 0 5.5 21h13a2 2 0 0 0 1.92-1.46l2.54-9.27A1 1 0 0 0 22 9h-4.79zM9 9l3-4.4L15 9H9zm3 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" />
-                </svg>
-              </span>
-              <span className="mt-2.5 text-sm font-bold">Buyer</span>
-            </button>
+                <span className="mt-2.5 text-sm font-bold">Buyer</span>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <p className="mt-8 pb-2 text-center text-xs text-bistre/80">
